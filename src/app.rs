@@ -61,21 +61,13 @@ fn event_loop(model: &mut Model) -> Result<(), String> {
                 &model.replacement_str,
                 model.regex_mode,
             );
-            match result {
-                Ok(()) => {
-                    model.replacement_performed = true;
-                    model.state = AppState::Done;
-                }
-                Err(e) => {
-                    model.error = Some(e);
-                    model.state = AppState::Done;
-                }
-            }
+            model.state = AppState::Done;
+            model.error = result.as_ref().err().cloned();
 
             // Render the final screen
             let output = ui::render(model);
             term::paint(&output);
-            break;
+            return result;
         }
     }
 
@@ -124,6 +116,7 @@ fn open_current_result_in_editor(model: &mut Model) -> Result<(), String> {
 fn handle_browse_key(model: &mut Model, key: Key) -> Result<(), String> {
     match key {
         Key::CtrlC | Key::Char('q') => {
+            model.error = None;
             model.state = AppState::Done;
         }
         Key::Up | Key::Char('k') if model.cursor > 0 => {
@@ -155,7 +148,7 @@ fn handle_browse_key(model: &mut Model, key: Key) -> Result<(), String> {
         Key::End => {
             model.horizontal_offset = 1000;
         }
-        Key::Char('v') if model.editor_open_enabled => {
+        Key::Char('v') => {
             open_current_result_in_editor(model)?;
         }
         Key::Space if model.mode != AppMode::SearchOnly => {
@@ -177,12 +170,9 @@ fn handle_browse_key(model: &mut Model, key: Key) -> Result<(), String> {
             if model.selected.is_empty() {
                 model.error = Some("no results".to_string());
             } else {
+                model.error = None;
                 model.state = AppState::Confirming;
             }
-        }
-        Key::Enter if model.select_result_on_enter && !model.results.is_empty() => {
-            model.selected_result = Some(model.cursor);
-            model.state = AppState::Done;
         }
         _ => {}
     }
@@ -222,23 +212,11 @@ mod tests {
     }
 
     #[test]
-    fn enter_in_search_only_selects_result_when_enabled() {
-        let mut model = model(AppMode::SearchOnly);
-        model.select_result_on_enter = true;
-
-        handle_browse_key(&mut model, Key::Enter).unwrap();
-
-        assert_eq!(model.selected_result, Some(0));
-        assert_eq!(model.state, AppState::Done);
-    }
-
-    #[test]
-    fn enter_in_search_only_stays_noop_without_integration() {
+    fn enter_in_search_only_stays_noop() {
         let mut model = model(AppMode::SearchOnly);
 
         handle_browse_key(&mut model, Key::Enter).unwrap();
 
-        assert_eq!(model.selected_result, None);
         assert_eq!(model.state, AppState::Browse);
     }
 }

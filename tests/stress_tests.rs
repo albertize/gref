@@ -906,7 +906,10 @@ mod stress_tests {
         use gref::model::{AppMode, AppState};
         use gref::term::Key;
         match key {
-            Key::CtrlC | Key::Char('q') => model.state = AppState::Done,
+            Key::CtrlC | Key::Char('q') => {
+                model.error = None;
+                model.state = AppState::Done;
+            }
             Key::Up | Key::Char('k') => {
                 if model.cursor > 0 {
                     model.cursor -= 1;
@@ -932,8 +935,8 @@ mod stress_tests {
                 let available_width = model.screen_width.saturating_sub(20).max(1);
                 let end_line = (model.topline + model.screen_height).min(model.results.len());
                 let mut max_offset = 0;
-                for i in model.topline..end_line {
-                    let line_len = model.results[i].line_text.len();
+                for result in model.results.iter().take(end_line).skip(model.topline) {
+                    let line_len = result.line_text.len();
                     let offset = line_len.saturating_sub(available_width);
                     if offset > max_offset {
                         max_offset = offset;
@@ -967,13 +970,12 @@ mod stress_tests {
                     model.selected.clear();
                 }
             }
-            Key::Enter => {
-                if model.mode != AppMode::SearchOnly {
-                    if model.selected.is_empty() {
-                        model.error = Some("no results".to_string());
-                    } else {
-                        model.state = AppState::Confirming;
-                    }
+            Key::Enter if model.mode != AppMode::SearchOnly => {
+                if model.selected.is_empty() {
+                    model.error = Some("no results".to_string());
+                } else {
+                    model.error = None;
+                    model.state = AppState::Confirming;
                 }
             }
             _ => {}

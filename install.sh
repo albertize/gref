@@ -5,9 +5,6 @@ REPO="${GREF_REPO:-albertize/gref}"
 VERSION="latest"
 PREFIX=""
 BIN_DIR=""
-VIM_DIR=""
-INSTALL_VIM=1
-VIM_PACK=0
 
 usage() {
   cat <<'EOF'
@@ -18,11 +15,8 @@ Usage:
 
 Options:
   --version VERSION   Install a release tag such as v2.2.0 (default: latest)
-  --prefix PATH       Install under PATH/bin and PATH/share/vim/vimfiles
+  --prefix PATH       Install under PATH/bin
   --bin-dir PATH      Install gref into PATH
-  --vim-dir PATH      Install Vim runtime into PATH
-  --vim-pack          Install Vim runtime as a native Vim package
-  --no-vim            Install only the gref binary
   -h, --help          Show this help
 
 Environment:
@@ -55,19 +49,6 @@ while [ "$#" -gt 0 ]; do
       [ "$#" -ge 2 ] || die "--bin-dir requires a value"
       BIN_DIR="${2%/}"
       shift 2
-      ;;
-    --vim-dir)
-      [ "$#" -ge 2 ] || die "--vim-dir requires a value"
-      VIM_DIR="${2%/}"
-      shift 2
-      ;;
-    --vim-pack)
-      VIM_PACK=1
-      shift
-      ;;
-    --no-vim)
-      INSTALL_VIM=0
-      shift
       ;;
     -h|--help)
       usage
@@ -142,34 +123,13 @@ default_bin_dir() {
   fi
 }
 
-default_vim_dir() {
-  if [ -n "$VIM_DIR" ]; then
-    printf '%s\n' "$VIM_DIR"
-  elif [ -n "$PREFIX" ]; then
-    printf '%s/share/vim/vimfiles\n' "$PREFIX"
-  elif [ "$VIM_PACK" -eq 1 ]; then
-    printf '%s/.vim/pack/gref/start/gref\n' "$HOME"
-  else
-    printf '%s/.vim\n' "$HOME"
-  fi
-}
-
 install_from_package() {
   package_dir="$1"
   bin_dir="$(default_bin_dir)"
-  vim_dir="$(default_vim_dir)"
 
   [ -f "$package_dir/bin/gref" ] || die "package is missing bin/gref"
   install_file "$package_dir/bin/gref" "$bin_dir/gref" 755
   echo "installed gref to $bin_dir/gref"
-
-  if [ "$INSTALL_VIM" -eq 1 ]; then
-    [ -f "$package_dir/vim/plugin/gref.vim" ] || die "package is missing vim/plugin/gref.vim"
-    [ -f "$package_dir/vim/autoload/gref.vim" ] || die "package is missing vim/autoload/gref.vim"
-    install_file "$package_dir/vim/plugin/gref.vim" "$vim_dir/plugin/gref.vim" 644
-    install_file "$package_dir/vim/autoload/gref.vim" "$vim_dir/autoload/gref.vim" 644
-    echo "installed Vim runtime to $vim_dir"
-  fi
 
   case ":$PATH:" in
     *":$bin_dir:"*) ;;

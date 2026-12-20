@@ -9,7 +9,6 @@ pub struct CliArgs {
     pub show_help: bool,
     pub hidden: bool,
     pub no_ignore: bool,
-    pub vim_result: Option<String>,
     pub root_override: Option<String>,
     pub regex: bool,
 }
@@ -27,7 +26,6 @@ Options:
   -e, --exclude       Exclude path, file or extension (comma separated, e.g. ".git,*.log,media/")
   --hidden            Include hidden files and directories (default: skip outside Git repo roots)
   --no-ignore         Don't respect .gitignore files
-  --vim-result FILE   Write selected search result for Vim integration
   --root PATH         Search this file or directory
 
 Arguments:
@@ -62,7 +60,6 @@ pub fn parse_from(raw: &[String]) -> CliArgs {
     let mut show_help = false;
     let mut hidden = false;
     let mut no_ignore = false;
-    let mut vim_result = None;
     let mut root_override = None;
     let mut regex = false;
     let mut exclude_str = String::new();
@@ -88,15 +85,6 @@ pub fn parse_from(raw: &[String]) -> CliArgs {
             "-r" | "--regex" => regex = true,
             "--hidden" => hidden = true,
             "--no-ignore" => no_ignore = true,
-            "--vim-result" => {
-                i += 1;
-                if i < raw.len() {
-                    vim_result = Some(raw[i].clone());
-                } else {
-                    eprintln!("Error: --vim-result requires a value");
-                    std::process::exit(1);
-                }
-            }
             "--root" => {
                 i += 1;
                 if i < raw.len() {
@@ -157,7 +145,6 @@ pub fn parse_from(raw: &[String]) -> CliArgs {
         show_help,
         hidden,
         no_ignore,
-        vim_result,
         root_override,
         regex,
     }
@@ -223,19 +210,6 @@ mod tests {
         assert_eq!(cli.exclude, vec![".git", "*.log"]);
         assert_eq!(cli.pattern, "foo");
         assert_eq!(cli.replacement, Some("bar".into()));
-    }
-
-    #[test]
-    fn test_parse_from_with_vim_result() {
-        let args: Vec<String> = vec![
-            "--vim-result".into(),
-            "/tmp/gref-result".into(),
-            "foo".into(),
-        ];
-        let cli = parse_from(&args);
-        assert_eq!(cli.pattern, "foo");
-        assert!(cli.replacement.is_none());
-        assert_eq!(cli.vim_result, Some("/tmp/gref-result".into()));
     }
 
     #[test]

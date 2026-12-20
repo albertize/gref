@@ -68,10 +68,8 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           package="${{ matrix.artifact }}"
-          mkdir -p "staging/$package/bin" "staging/$package/vim/plugin" "staging/$package/vim/autoload"
+          mkdir -p "staging/$package/bin"
           cp "target/${{ matrix.target }}/release/gref" "staging/$package/bin/"
-          cp contrib/vim/plugin/gref.vim "staging/$package/vim/plugin/"
-          cp contrib/vim/autoload/gref.vim "staging/$package/vim/autoload/"
           cp install.sh install.ps1 README.md LICENSE "staging/$package/"
           chmod +x "staging/$package/bin/gref" "staging/$package/install.sh"
           tar czf "${{ matrix.artifact }}.tar.gz" -C staging "$package"
@@ -82,11 +80,7 @@ jobs:
         run: |
           $package = "${{ matrix.artifact }}"
           New-Item -ItemType Directory -Path "staging/$package/bin" -Force
-          New-Item -ItemType Directory -Path "staging/$package/vim/plugin" -Force
-          New-Item -ItemType Directory -Path "staging/$package/vim/autoload" -Force
           Copy-Item "target/${{ matrix.target }}/release/gref.exe" -Destination "staging/$package/bin/"
-          Copy-Item "contrib/vim/plugin/gref.vim" -Destination "staging/$package/vim/plugin/"
-          Copy-Item "contrib/vim/autoload/gref.vim" -Destination "staging/$package/vim/autoload/"
           Copy-Item "install.sh", "install.ps1", "README.md", "LICENSE" -Destination "staging/$package/"
           Compress-Archive -Path "staging/$package" -DestinationPath "${{ matrix.artifact }}.zip"
 
